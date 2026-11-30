@@ -48,6 +48,15 @@ CREATE TABLE probleme (
     )
 );
 
+CREATE TABLE embedding_probleme (
+    id_probleme     INTEGER NOT NULL REFERENCES probleme(id_probleme) ON DELETE CASCADE,
+    modele          VARCHAR(150) NOT NULL,
+    empreinte_texte CHAR(64) NOT NULL,          -- sha256 de probleme.description
+    vecteur         REAL[] NOT NULL,
+    date_calcul     TIMESTAMP NOT NULL DEFAULT now(),
+    PRIMARY KEY (id_probleme, modele)
+);
+
 -- CAUSE (une ligne par cause)
 CREATE TABLE cause (
     id_cause  VARCHAR(10)  PRIMARY KEY,         -- 'C1' à 'C15'

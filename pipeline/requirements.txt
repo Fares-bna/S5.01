@@ -7,3 +7,4 @@ psycopg==3.3.9
 psycopg-binary==3.3.9
 python-dotenv==1.2.4
 pandera==0.36.0
+sentence-transformers
