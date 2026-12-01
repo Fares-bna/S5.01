@@ -1,10 +1,11 @@
 """Calcule les embeddings des problèmes, par lots et de façon incrémentale."""
 import argparse
 import hashlib
-import os
 
-import psycopg
+from dotenv import load_dotenv
 from sentence_transformers import SentenceTransformer
+
+from pipeline.ingestion.chargement_nhtsa import se_connecter
 
 MODELE = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 TAILLE_LOT = 64
@@ -41,12 +42,12 @@ REQUETE_UPSERT = """
 
 
 def main():
+    load_dotenv()
     parser = argparse.ArgumentParser()
     parser.add_argument("--limite", type=int, default=None, help="pour tester sur peu de lignes")
     args = parser.parse_args()
 
-    # à aligner sur la connexion déjà utilisée dans pipeline/ingestion/
-    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+    with se_connecter() as conn:
         a_faire = conn.execute(REQUETE_A_FAIRE, (MODELE,)).fetchall()
         if args.limite:
             a_faire = a_faire[:args.limite]
