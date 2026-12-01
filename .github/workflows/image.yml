@@ -1,0 +1,47 @@
+name: Image Docker
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    paths: ["api/**", ".github/workflows/image.yml"]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Nom de l'image (GHCR veut des minuscules)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-api" >> "$GITHUB_ENV"
+
+      - name: Construire l'image
+        run: docker build -t "$IMAGE:${GITHUB_SHA::7}" api
+
+      - name: Vérifier que l'API démarre (/health)
+        run: |
+          docker run -d --name api -p 8000:8000 "$IMAGE:${GITHUB_SHA::7}"
+          for i in $(seq 1 15); do
+            curl -sf http://localhost:8000/health && exit 0
+            sleep 2
+          done
+          docker logs api
+          exit 1
+
+      # On ne publie que sur main et sur les tags, jamais depuis une PR.
+      - name: Publier sur GHCR
+        if: github.event_name == 'push'
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:${GITHUB_SHA::7}"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then ETIQUETTE="$GITHUB_REF_NAME"; else ETIQUETTE=latest; fi
+          docker tag "$IMAGE:${GITHUB_SHA::7}" "$IMAGE:$ETIQUETTE"
+          docker push "$IMAGE:$ETIQUETTE"
