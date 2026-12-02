@@ -69,7 +69,15 @@ def test_structure_reponse():
             "symptomes": [2],
         },
     )
-
+    data = response.json() # reponse sous format dico
+    
+    assert "id_requete" in data
+    assert "heuristique" in data
+    assert "embeddings" in data
+    
+    assert "temps_calcul_ms" in data["heuristique"]
+    assert "nb_resultats" in data["heuristique"]
+    assert "resultats" in data["heuristique"]
 
 def test_recommandation_s3_s10_essence_manuelle():
     """S3 + S10 doivent utiliser les poids de C5 pour une essence manuelle."""
@@ -117,6 +125,7 @@ def test_recommandation_s7_c2_et_c11():
 
     assert response.status_code == 200
 
+
     resultats = response.json()["heuristique"]["resultats"]
 
     causes = [resultat["explication"]["cause"] for resultat in resultats]
@@ -124,12 +133,4 @@ def test_recommandation_s7_c2_et_c11():
     assert "C2" in causes
     assert "C11" in causes
     assert causes.index("C2") < causes.index("C11")
-    data = response.json() # reponse sous format dico
-
-    assert "id_requete" in data
-    assert "heuristique" in data
-    assert "embeddings" in data
-
-    assert "temps_calcul_ms" in data["heuristique"]
-    assert "nb_resultats" in data["heuristique"]
-    assert "resultats" in data["heuristique"]
+    

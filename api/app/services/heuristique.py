@@ -12,10 +12,10 @@ from app.erreurs import ErreurApi
 # Pour chaque symptôme :
 # (id_cause, poids, nombre_de_plaintes)
 #
-# Les poids viennent du calcul effectué sur le fichier complet NHTSA (140 481 plaintes de véhicules)
-# avec fréquence et gravité : voir pipeline/calcul_poids.py.
+# Les poids viennent du calcul effectué sur le fichier brut NHTSA, qui contient 140 481 plaintes de véhicules. La base PostgreSQL contient 140 271 plaintes,
+# soit 210 plaintes de moins. Voir pipeline/calcul_poids.py pour le calcul des poids.
 REGLES = { # dictionnaire contenant les regles heuristiques
-
+    # S1 : démarrage difficile ou impossible
     "S1": [
         ("C3", 49.4, 793),
         ("C7", 49.3, 791),
@@ -43,6 +43,16 @@ REGLES = { # dictionnaire contenant les regles heuristiques
         ("C9", 52.3, 7601),
         ("C5", 32.2, 4710),
         ("C6", 32.2, 4710),
+    ],
+
+    # S4 : bruit métallique ou grincement au freinage
+    "S4": [
+        ("C2", 71.5, 771),
+    ],
+
+    # S5 : pédale de frein molle ou qui s'enfonce trop
+    "S5": [
+        ("C2", 92.9, 1102),
     ],
 
     # S6 : direction dure ou bruyante
@@ -289,4 +299,4 @@ def recommander(
         if len(resultats) == limite:
             break
 
-    return resultats
+    return resultats

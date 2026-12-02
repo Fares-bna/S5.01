@@ -16,7 +16,6 @@ import pandas as pd
 from pipeline.ingestion.lecture_nhtsa import lire_plaintes
 from pipeline.ingestion.transformation_nhtsa import calculer_gravite
 
-
 # Fichier NHTSA utilisé pour le calcul.
 FICHIER_NHTSA = Path("data/nhtsa/COMPLAINTS_RECEIVED_2025-2026.txt")
 
