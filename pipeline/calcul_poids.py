@@ -5,7 +5,7 @@ Lancer depuis la racine du dépôt :  python -m pipeline.calcul_poids
 Pour chaque couple (symptôme, cause) :
     fréquence = plaintes du symptôme qui concernent la cause / plaintes du symptôme
     gravité   = gravité moyenne de ces plaintes (faible = 0 ... critique = 1)
-    poids     = fréquence x (1 + gravité), en pourcentage
+    poids     = fréquence x (1 + gravité), comme score
 """
 
 import re
