@@ -69,13 +69,66 @@ def test_structure_reponse():
             "symptomes": [2],
         },
     )
-
     data = response.json() # reponse sous format dico
-
+    
     assert "id_requete" in data
     assert "heuristique" in data
     assert "embeddings" in data
-
+    
     assert "temps_calcul_ms" in data["heuristique"]
     assert "nb_resultats" in data["heuristique"]
     assert "resultats" in data["heuristique"]
+
+def test_recommandation_s3_s10_essence_manuelle():
+    """S3 + S10 doivent utiliser les poids de C5 pour une essence manuelle."""
+    response = client.post(
+        "/api/recommandations",
+        json={
+            "id_vehicule": 1,
+            "description": "La voiture perd de la puissance et les vitesses passent mal",
+            "carburant": "essence",
+            "boite": "manuelle",
+            "symptomes": [3, 10],
+        },
+    )
+
+    assert response.status_code == 200
+
+    resultats = response.json()["heuristique"]["resultats"]
+
+    assert 1 <= len(resultats) <= 5
+
+    assert resultats[0]["explication"]["cause"] == "C5"
+    assert resultats[0]["score"] == 0.45
+
+    assert resultats[0]["explication"]["contributions"] == [
+    {"id_symptome": 3, "points": 32.2},
+    {"id_symptome": 10, "points": 65.2},
+
+]
+
+
+def test_recommandation_s7_c2_et_c11():
+    """S7 doit proposer C2 et C11, avec C2 avant C11."""
+    response = client.post(
+        "/api/recommandations",
+        json={
+            "id_vehicule": 1,
+            "description": "La voiture vibre dans le volant",
+            "carburant": "essence",
+            "boite": "manuelle",
+            "symptomes": [7],
+        },
+    )
+
+    assert response.status_code == 200
+
+
+    resultats = response.json()["heuristique"]["resultats"]
+
+    causes = [resultat["explication"]["cause"] for resultat in resultats]
+
+    assert "C2" in causes
+    assert "C11" in causes
+    assert causes.index("C2") < causes.index("C11")
+    
