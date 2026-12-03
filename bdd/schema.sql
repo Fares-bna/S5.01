@@ -159,14 +159,3 @@ CREATE INDEX idx_execution_requete       ON execution_recommandation(id_requete)
 CREATE INDEX idx_probleme_composant_comp ON probleme_composant(id_composant);
 CREATE INDEX idx_vehicule_probleme_prob  ON vehicule_probleme(id_probleme);
  
--- VUE DE METRIQUES
-CREATE VIEW v_metriques_approche AS
-SELECT approche,
-       COUNT(*)                                                       AS nb_executions,
-       MIN(temps_calcul_ms)                                           AS min_ms,
-       MAX(temps_calcul_ms)                                           AS max_ms,
-       AVG(temps_calcul_ms)                                           AS moyen_ms,
-       percentile_cont(0.5)  WITHIN GROUP (ORDER BY temps_calcul_ms)  AS mediane_ms,
-       percentile_cont(0.95) WITHIN GROUP (ORDER BY temps_calcul_ms)  AS p95_ms
-FROM execution_recommandation
-GROUP BY approche;
