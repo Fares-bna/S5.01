@@ -243,8 +243,26 @@ def recommander(
         ids_causes,
         limite,
     )
-    ordre_causes = {id_cause: position for position, id_cause in enumerate(ids_causes)} # dictionnaire gardant les positions
-    lignes.sort(key=lambda ligne: ordre_causes[ligne["id_cause"]])
+    # Entrelace les problèmes des différentes causes.
+    lignes_entrelacees = []
+
+    for position in range(limite): # parcours les 5 premières positions de chaque cause
+        for id_cause in ids_causes:
+            problemes = [ # probleme appartenant à la cause
+                ligne for ligne in lignes
+                if ligne["id_cause"] == id_cause
+            ]
+
+            if position < len(problemes): # verif position existe
+                lignes_entrelacees.append(problemes[position])
+
+            if len(lignes_entrelacees) == limite: # lorsque j'ai les 5 résultats c'est bon
+                break
+
+        if len(lignes_entrelacees) == limite:
+            break
+
+    lignes = lignes_entrelacees
 
     solutions = depot.solutions_des_problemes( # réupere les solutions
         [ligne["id_probleme"] for ligne in lignes]

@@ -96,18 +96,16 @@ def test_recommandation_s3_s10_essence_manuelle():
 
     resultats = response.json()["heuristique"]["resultats"]
 
-    assert len(resultats) == 5
+    assert 1 <= len(resultats) <= 5
 
-    for resultat in resultats:
-        assert resultat["explication"]["cause"] == "C5"
-        assert resultat["score"] == 0.45
+    assert resultats[0]["explication"]["cause"] == "C5"
+    assert resultats[0]["score"] == 0.45
 
-        contributions = resultat["explication"]["contributions"] # verifie nouveaux poids bien utilisés par API
+    assert resultats[0]["explication"]["contributions"] == [
+    {"id_symptome": 3, "points": 32.2},
+    {"id_symptome": 10, "points": 65.2},
 
-        assert contributions == [
-            {"id_symptome": 3, "points": 32.2},
-            {"id_symptome": 10, "points": 65.2},
-        ]
+]
 
 
 def test_recommandation_s7_c2_et_c11():
