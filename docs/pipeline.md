@@ -97,6 +97,20 @@ L'empreinte attendue est `6a106e8509b917c557c7eef257c2c77edf3056b6271a585e6f1b9c
 
 Le chargement peut être relancé : les lignes existantes sont mises à jour, sans doublon.
 
+## 6. Calculer les embeddings
+
+Une fois les données chargées, on calcule le vecteur de chaque plainte (approche B) :
+
+```bash
+python -m pipeline.embeddings.calculer_embeddings
+```
+
+- À lancer **après** l'ingestion : le script lit la table `probleme` et remplit `embedding_probleme`.
+- Le premier passage sur le fichier complet est long (environ 1 h 40 sous WSL, processeur seul). Il peut être interrompu avec Ctrl+C et relancé : il reprend là où il s'est arrêté.
+- Les passages suivants ne calculent que les plaintes nouvelles ou modifiées. Un lancement sur une base à jour affiche « 0 problème(s) à encoder ».
+- Option `--limite N` pour tester sur N plaintes.
+- Détails du fonctionnement et limites : `docs/embeddings.md`.
+
 ## Pièges connus
 
 - **`docker compose down -v` efface la base** (le `-v` supprime le volume). Sans `-v`, les données sont conservées.
