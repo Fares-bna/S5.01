@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+
+    # Une vraie base PostgreSQL, comme en local : les tests de l'API et du chargement en ont besoin.
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: diagduo
+          POSTGRES_PASSWORD: diagduo_ci
+          POSTGRES_DB: diagduo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U diagduo -d diagduo_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: diagduo
+      POSTGRES_PASSWORD: diagduo_ci
+      POSTGRES_DB: diagduo_test
+      PGPASSWORD: diagduo_ci
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            pipeline/requirements.txt
+            api/requirements.txt
+
+      - name: Installer les dépendances
+        run: |
+          # sentence-transformers (PyTorch) est inutile aux tests : on ne l'installe pas
+          grep -v '^sentence-transformers' pipeline/requirements.txt > /tmp/requirements-pipeline.txt
+          pip install -r /tmp/requirements-pipeline.txt -r api/requirements.txt
+          pip install ruff==0.17.6
+
+      - name: Style du code (ruff)
+        run: ruff check pipeline
+
+      - name: Charger le schéma et les données de référence
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U diagduo -d diagduo_test -f bdd/schema.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U diagduo -d diagduo_test -c "\copy cause FROM 'bdd/donnees/cause.csv' CSV HEADER"
+          psql -v ON_ERROR_STOP=1 -h localhost -U diagduo -d diagduo_test -c "\copy cause_composant FROM 'bdd/donnees/cause_composant.csv' CSV HEADER"
+
+      - name: Charger l'échantillon NHTSA
+        run: python -m pipeline.ingestion.ingerer_nhtsa data/echantillon/echantillon_nhtsa.csv
+
+      - name: Tests du pipeline
+        run: python -m pytest pipeline -v
+
+      - name: Tests de l'API
+        working-directory: api
+        run: python -m pytest tests -v
