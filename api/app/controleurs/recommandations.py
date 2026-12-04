@@ -11,7 +11,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.depots import recommandation as depot
-from app.services import heuristique
+from app.services import embeddings, heuristique
 
 
 router = APIRouter( prefix="/api", tags=["recommandations"],) # création routeur(ensemble de route) FastAPI
@@ -110,20 +110,13 @@ class RecommandationReponse(BaseModel):
     embeddings: BlocApproche
 
 
-EMBEDDINGS_INDISPONIBLE = { # pas encore dispo
-    "temps_calcul_ms": None,
-    "nb_resultats": 0,
-    "resultats": [],
-}
-
-
 @router.post(
     "/recommandations",
     response_model=RecommandationReponse,
     response_model_exclude_unset=True,
 )
 def recommander(requete: RecommandationRequete):
-    """Lance l'approche heuristique et prépare la réponse API."""
+    """Lance les deux approches et prépare la réponse API."""
 
     debut = time.perf_counter() # temps que cela prendra
 
@@ -135,6 +128,20 @@ def recommander(requete: RecommandationRequete):
     )
 
     temps_ms = round( # temps convertit en ms
+        (time.perf_counter() - debut) * 1000,
+        1,
+    )
+
+    # Approche B, chronométrée à part pour comparer les deux temps
+    debut = time.perf_counter()
+
+    resultats_embeddings = embeddings.recommander(
+        id_vehicule=requete.id_vehicule,
+        description=requete.description,
+        symptomes=requete.symptomes,
+    )
+
+    temps_embeddings_ms = round(
         (time.perf_counter() - debut) * 1000,
         1,
     )
@@ -155,6 +162,13 @@ def recommander(requete: RecommandationRequete):
         resultats,
     )
 
+    depot.enregistrer_execution(
+        id_requete,
+        "embeddings",
+        temps_embeddings_ms,
+        resultats_embeddings,
+    )
+
     return {
         "id_requete": id_requete,
 
@@ -164,5 +178,9 @@ def recommander(requete: RecommandationRequete):
             "resultats": resultats,
         },
 
-        "embeddings": EMBEDDINGS_INDISPONIBLE,
+        "embeddings": {
+            "temps_calcul_ms": temps_embeddings_ms,
+            "nb_resultats": len(resultats_embeddings),
+            "resultats": resultats_embeddings,
+        },
     }
