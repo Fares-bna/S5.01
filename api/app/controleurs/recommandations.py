@@ -147,6 +147,14 @@ def recommander(requete: RecommandationRequete):
         requete.symptomes,
     )
 
+    # Enregistre le temps et le classement de l'approche, pour le tableau de bord
+    depot.enregistrer_execution(
+        id_requete,
+        "heuristique",
+        temps_ms,
+        resultats,
+    )
+
     return {
         "id_requete": id_requete,
 
