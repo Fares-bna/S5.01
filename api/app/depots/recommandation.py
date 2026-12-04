@@ -236,3 +236,62 @@ def solutions_des_problemes(
         })
 
     return resultat
+
+def enregistrer_execution(
+    id_requete: int,
+    approche: str,
+    temps_calcul_ms: float,
+    resultats: list[dict],
+) -> int:
+    """Enregistre l'exécution d'une approche et le classement qu'elle a renvoyé.
+
+    Une ligne dans execution_recommandation (temps et nombre de résultats),
+    puis une ligne par résultat dans resultat_recommandation.
+    Ces tables alimentent les vues de métriques du tableau de bord.
+    """
+
+    # Une seule connexion : les deux INSERT sont validés ensemble à la sortie du with
+    with connexion() as conn:
+        ligne = conn.execute(
+            """
+            INSERT INTO execution_recommandation (
+                id_requete,
+                approche,
+                temps_calcul_ms,
+                nb_resultats
+            )
+            VALUES (%s, %s, %s, %s)
+            RETURNING id_execution
+            """,
+            (
+                id_requete,
+                approche,
+                temps_calcul_ms,
+                len(resultats),
+            ),
+        ).fetchone()
+
+        id_execution = ligne["id_execution"]
+
+        for resultat in resultats:
+            conn.execute(
+                """
+                INSERT INTO resultat_recommandation (
+                    id_execution,
+                    id_probleme,
+                    rang,
+                    score,
+                    explication
+                )
+                VALUES (%s, %s, %s, %s, %s)
+                """,
+                (
+                    id_execution,
+                    resultat["id_probleme"],
+                    resultat["rang"],
+                    resultat["score"],
+                    Jsonb(resultat.get("explication")), # le « Pourquoi ? » est gardé en JSON
+                ),
+            )
+
+    return id_execution
