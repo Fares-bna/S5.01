@@ -140,4 +140,9 @@ erDiagram
 - `requete_utilisateur` : ce que l'utilisateur a saisi (véhicule, carburant, boîte, symptômes, description).
 - `execution_recommandation` : une exécution d'une approche (heuristique ou embeddings) pour une requête, avec son temps de calcul.
 - `resultat_recommandation` : le classement renvoyé par une exécution, avec le score et l'explication du « Pourquoi ».
-- La vue `v_metriques_approche` calcule les temps min, max, moyen, médian et p95 par approche (dashboard).
+
+**Vues SQL (`bdd/vues_metriques.sql`)**
+- `v_metriques_approche` : statistiques globales par approche (`heuristique` ou `embeddings`) — nombre d'exécutions, latences min, max, moyenne, médiane, p95 et nombre moyen de résultats.
+- `v_comparaison_requetes` : comparaison côte à côte entre l'approche heuristique et l'approche embeddings sur une même requête utilisateur (temps de calcul, écart en ms, nombre de résultats et score du rang 1).
+- `v_metriques_causes` : couverture des données par cause métier (`C1` à `C15`) — nombre total de problèmes, de rappels officiels, de signalements et de cas graves (`elevee`, `critique`).
+- `v_metriques_sources` : volume total et répartition par type et gravité (`critique`, `elevee`) pour chaque source de données (`source_donnees`).

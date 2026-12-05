@@ -54,7 +54,9 @@ def main():
         if not a_faire:
             return
 
-        from sentence_transformers import SentenceTransformer  # importé ici : les tests n'ont pas besoin de PyTorch
+        from sentence_transformers import (
+            SentenceTransformer,  # importé ici : les tests n'ont pas besoin de PyTorch
+        )
         modele = SentenceTransformer(MODELE, device="cpu")
         fait = 0
         for lot in decouper_en_lots(a_faire, TAILLE_LOT):
