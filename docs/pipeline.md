@@ -49,9 +49,25 @@ docker compose ps
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < bdd/schema.sql
 ```
 
-Le schéma crée les tables, les index et la vue. En cas de doute : `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dt"'` liste les tables.
+Le schéma crée les tables et les index. En cas de doute : `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dt"'` liste les tables.
 
-## 4. Lancer les tests
+## 4. Charger les vues SQL de métriques
+
+Charger ensuite les vues SQL utilisées par le tableau de bord comparatif (US-06) et le suivi des données (`v_metriques_approche`, `v_comparaison_requetes`, `v_metriques_causes`, `v_metriques_sources`) :
+
+**Linux / macOS (Bash) :**
+```bash
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < bdd/vues_metriques.sql
+```
+
+**Windows (PowerShell) :**
+```powershell
+Get-Content bdd/vues_metriques.sql | docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'
+```
+
+En cas de doute : `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dv"'` liste les vues créées.
+
+## 5. Lancer les tests
 
 ```bash
 python -m pytest -v
@@ -59,7 +75,7 @@ python -m pytest -v
 
 Résultat attendu : `19 passed` aujourd'hui. Les tests de chargement utilisent un schéma temporaire dans la base ; si la base n'est pas joignable, ces tests sont ignorés (« skipped ») au lieu d'échouer.
 
-## 5. Charger les données
+## 6. Charger les données
 
 Échantillon (environ 1 000 lignes, versionné dans `data/echantillon/`) :
 
