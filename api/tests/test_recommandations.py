@@ -6,6 +6,36 @@ from app.main import app
 
 client = TestClient(app) # création client test à partir de FastAPI
 
+def trouver_vehicule_test():
+    """Retourne un véhicule ayant des composants utiles pour les tests."""
+    from app.depots.recommandation import connexion
+
+    connexion_db = connexion()
+    curseur = connexion_db.cursor()
+
+    curseur.execute("""
+        SELECT v.id_vehicule
+        FROM vehicule v
+        JOIN vehicule_probleme vp ON vp.id_vehicule = v.id_vehicule
+        JOIN probleme_composant pc ON pc.id_probleme = vp.id_probleme
+        JOIN composant c ON c.id_composant = pc.id_composant
+        WHERE c.categorie IN ('POWER TRAIN', 'TIRES', 'WHEELS')
+        GROUP BY v.id_vehicule
+        HAVING COUNT(DISTINCT CASE
+            WHEN c.categorie = 'POWER TRAIN' THEN c.categorie
+        END) > 0
+        AND COUNT(DISTINCT CASE
+            WHEN c.categorie IN ('TIRES', 'WHEELS') THEN c.categorie
+        END) > 0
+        ORDER BY v.id_vehicule
+        LIMIT 1
+    """)
+
+    vehicule = curseur.fetchone()
+    connexion_db.close()
+
+    assert vehicule is not None
+    return vehicule["id_vehicule"]
 
 def test_recommandation_valide():
     """Une requête valide doit retourner une réponse 200."""
@@ -84,7 +114,7 @@ def test_recommandation_s3_s10_essence_manuelle():
     response = client.post(
         "/api/recommandations",
         json={
-            "id_vehicule": 1,
+            "id_vehicule": trouver_vehicule_test(),
             "description": "La voiture perd de la puissance et les vitesses passent mal",
             "carburant": "essence",
             "boite": "manuelle",
@@ -113,7 +143,7 @@ def test_recommandation_s7_c2_et_c11():
     response = client.post(
         "/api/recommandations",
         json={
-            "id_vehicule": 1,
+            "id_vehicule": trouver_vehicule_test(),
             "description": "La voiture vibre dans le volant",
             "carburant": "essence",
             "boite": "manuelle",
