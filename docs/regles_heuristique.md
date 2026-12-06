@@ -1,6 +1,6 @@
 # Règles de l'heuristique (approche A)
 
-Pour cette première version les poids sont calculés sur l'échantillon NHTSA de 1000 lignes (996 plaintes) et seront recalculés ensuite sur le fichier complet.
+Les poids sont désormais calculés à partir du fichier COMPLAINTS RECEIVED qui est le fichier complet.
 
 ## Principe
 
@@ -14,8 +14,7 @@ Chaque règle a une source, et on peut dire pourquoi chaque score est ce qu'il e
 - Entrées : les symptômes cochés, le carburant et la boîte saisis dans le formulaire. L'heuristique n'utilise pas le
   texte libre (réservé à l'approche B). Le carburant et la boîte ne sont pas dans les données NHTSA : ils servent
   seulement à écarter les causes qui ne concernent pas la voiture (voir « Filtres carburant et boîte »).
-- Sortie : une liste de causes classées avec un score de confiance relatif, qui totalise 100 %. Ce n'est pas une
-  probabilité au sens statistique.
+- Sortie : une liste de causes classées par score. Plus le score est élevé, plus la cause est considérée comme pertinente pour les symptômes sélectionnés.
 
 ## Mots clés
 
@@ -41,53 +40,63 @@ Chaque règle a une source, et on peut dire pourquoi chaque score est ce qu'il e
 1. Le texte de chaque plainte (`CDESCR`) est mis en minuscules. Les mots-clés associés à chaque symptôme sont ensuite recherchés dans le texte (voir mots-clés ci-dessus).
 2. Pour ces plaintes, on regarde leurs composants (`COMPDESC`), regroupés en catégorie : la partie avant le premier `:`, comme dans l'ingestion (`SERVICE BRAKES` et `SERVICE BRAKES, HYDRAULIC` restent deux catégories différentes).
 3. Une règle relie un symptôme à une cause seulement si le document des libellés les relie (colonne « Symptômes » des causes).
-4. Poids = part des plaintes du symptôme dont au moins une catégorie appartient à la cause, en pourcentage arrondi.
-   Exemple : parmi les 50 plaintes « le moteur chauffe », 27 ont une catégorie de la cause C4 (`ENGINE AND ENGINE COOLING` ou `ENGINE`), soit 54.
-5. Une règle qui repose sur moins de 3 plaintes n'est pas conservée. Les poids d'un symptôme ne totalisent donc pas 100.
-6. Un symptôme avec moins de 20 plaintes n'a **pas de règle** pour l'instant (fiabilité insuffisante).
+4. Pour chaque couple symptôme-cause, on calcule : la fréquence (nombre de plaintes de la cause / nombre de plaintes du symptôme ) et la gravité moyenne des plaintes de la cause.
+5. Les niveaux de gravité sont convertis en valeurs numériques :
+   - faible = 0 ,
+   - modérée = 1/3 ,
+   - élevée = 2/3 ,
+   - critique = 1
+6. La formule du poids est : poids = fréquence × (1 + gravité moyenne) × 100
+7. Une règle qui repose sur moins de 3 plaintes n'est pas conservée. Les poids d'un symptôme ne totalisent donc pas 100.
+8. Un symptôme avec moins de 20 plaintes n'a **pas de règle** pour l'instant (fiabilité insuffisante).
 
 ## Table de règles
 
-Source de toutes les lignes : échantillon NHTSA 2025-2026, 1000 lignes (996 plaintes).
-« Plaintes » = plaintes de la cause / plaintes repérées pour le symptôme.
-Fiabilité : *moyenne* à partir de 90 plaintes repérées, *faible* de 20 à 89, *insuffisante* en dessous.
+Source de toutes les lignes : fichier NHTSA 2025-2026 complet, soit 210 698 lignes et 140 481 plaintes de véhicules (un ODINO = une plainte).
+« Plaintes » = nombre de plaintes associées à la cause pour le symptôme considéré.
 
-| Symptôme | Cause | Poids | Plaintes | Fiabilité |
-|---|---|---|---|---|
-| S2. Voyant moteur | C15. Sonde lambda défaillante | 63 | 61 / 97 | moyenne |
-| S2. Voyant moteur | C3. Bougies ou bobines d'allumage usées | 56 | 54 / 97 | moyenne |
-| S2. Voyant moteur | C12. Fuite d'huile moteur | 56 | 54 / 97 | moyenne |
-| S2. Voyant moteur | C7. Bougies de préchauffage défaillantes | 51 | 49 / 97 | moyenne |
-| S2. Voyant moteur | C8. Filtre à particules encrassé | 51 | 49 / 97 | moyenne |
-| S2. Voyant moteur | C9. Vanne EGR encrassée | 51 | 49 / 97 | moyenne |
-| S2. Voyant moteur | C1. Batterie faible ou défaillante | 5 | 5 / 97 | moyenne |
-| S2. Voyant moteur | C13. Alternateur défaillant | 5 | 5 / 97 | moyenne |
-| S3. Perte de puissance | C15. Sonde lambda défaillante | 48 | 52 / 108 | moyenne |
-| S3. Perte de puissance | C3. Bougies ou bobines d'allumage usées | 41 | 44 / 108 | moyenne |
-| S3. Perte de puissance | C8. Filtre à particules encrassé | 34 | 37 / 108 | moyenne |
-| S3. Perte de puissance | C9. Vanne EGR encrassée | 34 | 37 / 108 | moyenne |
-| S3. Perte de puissance | C5. Embrayage usé | 15 | 16 / 108 | moyenne |
-| S3. Perte de puissance | C6. Boîte automatique défaillante | 15 | 16 / 108 | moyenne |
-| S6. Direction dure | C10. Direction assistée défaillante | 51 | 20 / 39 | faible |
-| S7. Vibrations | C2. Plaquettes ou disques de frein usés | 11 | 5 / 46 | faible |
-| S8. Fumée ou odeur de brûlé | C4. Problème de refroidissement du moteur | 38 | 9 / 24 | faible |
-| S8. Fumée ou odeur de brûlé | C12. Fuite d'huile moteur | 38 | 9 / 24 | faible |
-| S8. Fumée ou odeur de brûlé | C8. Filtre à particules encrassé | 29 | 7 / 24 | faible |
-| S8. Fumée ou odeur de brûlé | C9. Vanne EGR encrassée | 29 | 7 / 24 | faible |
-| S8. Fumée ou odeur de brûlé | C5. Embrayage usé | 21 | 5 / 24 | faible |
-| S9. Le moteur chauffe | C4. Problème de refroidissement du moteur | 54 | 27 / 50 | faible |
-| S10. Les vitesses passent mal | C5. Embrayage usé | 45 | 27 / 60 | faible |
-| S10. Les vitesses passent mal | C6. Boîte automatique défaillante | 45 | 27 / 60 | faible |
 
-**Symptômes sans règle (en attente du fichier complet)** : S1. Démarre difficilement (14 plaintes repérées),
-S4. Bruit au freinage (3), S5. Pédale de frein molle (10). Le freinage est presque absent de l'échantillon.
-La règle S7 → C11 (pneus et roues) n'est pas conservée : 1 seule plainte.
+| Symptôme | Cause | Poids | Plaintes |
+|---|---|---:|---:|
+| S1 | C3 | 49,4 | 793 |
+| S1 | C7 | 49,3 | 791 |
+| S1 | C1 | 49,2 | 782 |
+| S1 | C13 | 49,2 | 782 |
+| S1 | C14 | 49,2 | 782 |
+| S2 | C3 | 68,9 | 8669 |
+| S2 | C12 | 68,9 | 8669 |
+| S2 | C15 | 66,5 | 8430 |
+| S2 | C7 | 58,6 | 7419 |
+| S2 | C8 | 58,6 | 7419 |
+| S2 | C9 | 58,6 | 7419 |
+| S2 | C1 | 17,8 | 2249 |
+| S2 | C13 | 17,8 | 2249 |
+| S3 | C15 | 63,0 | 9181 |
+| S3 | C3 | 57,4 | 8276 |
+| S3 | C8 | 52,3 | 7601 |
+| S3 | C9 | 52,3 | 7601 |
+| S3 | C5 | 32,2 | 4710 |
+| S3 | C6 | 32,2 | 4710 |
+| S4 | C2 | 71,5 | 771 |
+| S5 | C2 | 92,9 | 1102 |
+| S6 | C10 | 79,6 | 3540 |
+| S7 | C2 | 9,4 | 568 |
+| S7 | C11 | 6,0 | 373 |
+| S8 | C4 | 77,4 | 2813 |
+| S8 | C12 | 77,4 | 2813 |
+| S8 | C8 | 65,1 | 2369 |
+| S8 | C9 | 65,1 | 2369 |
+| S8 | C5 | 12,5 | 479 |
+| S9 | C4 | 82,8 | 6501 |
+| S10 | C5 | 65,2 | 5293 |
+| S10 | C6 | 65,2 | 5293 |
+
 
 **Limites connues** :
 - Des causes qui partagent la même catégorie ont le même poids (par exemple C7, C8 et C9 pour S2, toutes
   reliées à `ENGINE`). Le comptage seul ne les départage pas : ce sont les autres symptômes cochés et les filtres
   carburant et boîte qui font la différence.
-- Le diesel est presque absent des plaintes américaines (`FUEL SYSTEM, DIESEL` : 1 plainte dans l'échantillon).
+- Le diesel est presque absent des plaintes américaines.
   Les poids de C7, C8 et C9 viennent surtout de la catégorie `ENGINE`, qui regroupe des voitures essence.
 
 ## Filtres carburant et boîte
@@ -106,7 +115,7 @@ Si le carburant ou la boîte n'est pas renseigné, aucune cause n'est écartée 
 
 Les règles diesel D1 à D3 (diesel + S1 → C7 ; diesel + S2 ou S3 → C8 et C9 ; diesel + S8 → C8 et C9) sont
 couvertes par la table de règles : C7, C8 et C9 n'y apparaissent qu'avec ces symptômes, et les filtres les
-écartent pour une voiture essence. La règle D1 (S1 → C7) attend le fichier complet, comme tout le symptôme S1.
+écartent pour une voiture essence.
 
 ## Algorithme
 
@@ -127,13 +136,13 @@ Voiture essence, boîte manuelle. L'utilisateur coche « Perte de puissance » (
 C6 est écartée (boîte manuelle), C8 et C9 sont écartées (essence).
 
 | Cause | Points de S3 | Points de S10 | Score | Score affiché |
-|---|---|---|---|---|
-| C5. Embrayage usé | 15 | 45 | 60 | **40 %** |
-| C15. Sonde lambda défaillante | 48 | | 48 | 32 % |
-| C3. Bougies ou bobines d'allumage usées | 41 | | 41 | 28 % |
+|---|---:|---:|---:|---:|
+| C5. Embrayage usé | 32,2 | 65,2 | 97,4 | 45 % |
+| C15. Sonde lambda défaillante | 63,0 | | 63,0 | 29 % |
+| C3. Bougies ou bobines d'allumage usées | 57,4 | | 57,4 | 26 % |
 
-Somme des scores : 60 + 48 + 41 = 149, donc C5 = 60 ÷ 149 = 40 %. Avec une boîte automatique, C6 prendrait la
-place de C5 avec les mêmes points.
+Somme des scores : 97,4 + 63,0 + 57,4 = 217,8, donc C5 = 97,4 ÷ 217,8 = 45 %.
+Avec une boîte automatique, C6 prendrait la place de C5 avec les mêmes points.
 
 ## Cas limites
 
