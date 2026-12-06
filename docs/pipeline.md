@@ -49,9 +49,25 @@ docker compose ps
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < bdd/schema.sql
 ```
 
-Le schéma crée les tables, les index et la vue. En cas de doute : `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dt"'` liste les tables.
+Le schéma crée les tables et les index. En cas de doute : `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dt"'` liste les tables.
 
-## 4. Lancer les tests
+## 4. Charger les vues SQL de métriques
+
+Charger ensuite les vues SQL utilisées par le tableau de bord comparatif (US-06) et le suivi des données (`v_metriques_approche`, `v_comparaison_requetes`, `v_metriques_causes`, `v_metriques_sources`) :
+
+**Linux / macOS (Bash) :**
+```bash
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < bdd/vues_metriques.sql
+```
+
+**Windows (PowerShell) :**
+```powershell
+Get-Content bdd/vues_metriques.sql | docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'
+```
+
+En cas de doute : `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dv"'` liste les vues créées.
+
+## 5. Lancer les tests
 
 ```bash
 python -m pytest -v
@@ -59,7 +75,7 @@ python -m pytest -v
 
 Résultat attendu : `19 passed` aujourd'hui. Les tests de chargement utilisent un schéma temporaire dans la base ; si la base n'est pas joignable, ces tests sont ignorés (« skipped ») au lieu d'échouer.
 
-## 5. Charger les données
+## 6. Charger les données
 
 Échantillon (environ 1 000 lignes, versionné dans `data/echantillon/`) :
 
@@ -80,6 +96,20 @@ python -m pipeline.ingestion.ingerer_nhtsa data/nhtsa/COMPLAINTS_RECEIVED_2025-2
 L'empreinte attendue est `6a106e8509b917c557c7eef257c2c77edf3056b6271a585e6f1b9ce53211a7d0`. Résultat attendu sur le fichier complet : 140 271 plaintes, 503 composants, 7 360 véhicules, 186 665 liens plainte-composant (sur l'échantillon : 996, 67, 674 et 905).
 
 Le chargement peut être relancé : les lignes existantes sont mises à jour, sans doublon.
+
+## 6. Calculer les embeddings
+
+Une fois les données chargées, on calcule le vecteur de chaque plainte (approche B) :
+
+```bash
+python -m pipeline.embeddings.calculer_embeddings
+```
+
+- À lancer **après** l'ingestion : le script lit la table `probleme` et remplit `embedding_probleme`.
+- Le premier passage sur le fichier complet est long (environ 1 h 40 sous WSL, processeur seul). Il peut être interrompu avec Ctrl+C et relancé : il reprend là où il s'est arrêté.
+- Les passages suivants ne calculent que les plaintes nouvelles ou modifiées. Un lancement sur une base à jour affiche « 0 problème(s) à encoder ».
+- Option `--limite N` pour tester sur N plaintes.
+- Détails du fonctionnement et limites : `docs/embeddings.md`.
 
 ## Pièges connus
 
