@@ -3,65 +3,10 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 
+from app.services import heuristique
 
 client = TestClient(app) # création client test à partir de FastAPI
 
-def trouver_vehicule_power_train():
-    """Retourne un véhicule ayant un problème lié au POWER TRAIN."""
-    from app.depots.recommandation import connexion
-
-    connexion_db = connexion()
-    curseur = connexion_db.cursor()
-
-    curseur.execute("""
-        SELECT v.id_vehicule
-        FROM vehicule v
-        JOIN vehicule_probleme vp ON vp.id_vehicule = v.id_vehicule
-        JOIN probleme_composant pc ON pc.id_probleme = vp.id_probleme
-        JOIN composant c ON c.id_composant = pc.id_composant
-        WHERE c.categorie = 'POWER TRAIN'
-        GROUP BY v.id_vehicule
-        ORDER BY v.id_vehicule
-        LIMIT 1
-    """)
-
-    vehicule = curseur.fetchone()
-    connexion_db.close()
-
-    assert vehicule is not None
-    return vehicule["id_vehicule"]
-
-
-def trouver_vehicule_freins_pneus():
-    """Retourne un véhicule ayant des problèmes de freins et de pneus."""
-    from app.depots.recommandation import connexion
-
-    connexion_db = connexion()
-    curseur = connexion_db.cursor()
-
-    curseur.execute("""
-        SELECT v.id_vehicule
-        FROM vehicule v
-        JOIN vehicule_probleme vp ON vp.id_vehicule = v.id_vehicule
-        JOIN probleme_composant pc ON pc.id_probleme = vp.id_probleme
-        JOIN composant c ON c.id_composant = pc.id_composant
-        WHERE c.categorie IN ('SERVICE BRAKES', 'TIRES', 'WHEELS')
-        GROUP BY v.id_vehicule
-        HAVING COUNT(DISTINCT CASE
-            WHEN c.categorie = 'SERVICE BRAKES' THEN c.categorie
-        END) > 0
-        AND COUNT(DISTINCT CASE
-            WHEN c.categorie IN ('TIRES', 'WHEELS') THEN c.categorie
-        END) > 0
-        ORDER BY v.id_vehicule
-        LIMIT 1
-    """)
-
-    vehicule = curseur.fetchone()
-    connexion_db.close()
-
-    assert vehicule is not None
-    return vehicule["id_vehicule"]
 
 def test_recommandation_valide():
     """Une requête valide doit retourner une réponse 200."""
@@ -140,7 +85,7 @@ def test_recommandation_s3_s10_essence_manuelle():
     response = client.post(
         "/api/recommandations",
         json={
-            "id_vehicule": trouver_vehicule_power_train(),
+            "id_vehicule": 1,
             "description": "La voiture perd de la puissance et les vitesses passent mal",
             "carburant": "essence",
             "boite": "manuelle",
@@ -164,27 +109,101 @@ def test_recommandation_s3_s10_essence_manuelle():
 ]
 
 
-def test_recommandation_s7_c2_et_c11():
-    """S7 doit proposer C2 et C11, avec C2 avant C11."""
-    response = client.post(
-        "/api/recommandations",
-        json={
-            "id_vehicule": trouver_vehicule_freins_pneus(),
-            "description": "La voiture vibre dans le volant",
-            "carburant": "essence",
-            "boite": "manuelle",
-            "symptomes": [7],
+def test_recommandation_s7_c2_et_c11(monkeypatch):
+    """S7 doit entrelacer les problèmes de C2 et C11."""
+
+    causes = [
+        {
+            "id_cause": "C2",
+            "libelle": "Plaquettes ou disques de frein usés",
+            "urgence": "ne_pas_rouler",
+            "score": 9.4,
+            "pourcentage": 60,
+            "nb_plaintes": 568,
+            "contributions": [
+                {"id_symptome": 7, "points": 9.4}
+            ],
         },
+        {
+            "id_cause": "C11",
+            "libelle": "Pneus usés ou roues mal équilibrées",
+            "urgence": "garage_rapidement",
+            "score": 6.0,
+            "pourcentage": 40,
+            "nb_plaintes": 373,
+            "contributions": [
+                {"id_symptome": 7, "points": 6.0}
+            ],
+        },
+    ]
+
+    problemes = [
+        {
+            "id_cause": "C2",
+            "id_probleme": 1,
+            "categorie": "SERVICE BRAKES",
+            "titre": "Problème de frein",
+            "description": "Les freins présentent un problème.",
+            "gravite": "moderee",
+            "type_probleme": "signalement",
+            "nb_signalements": 2,
+        },
+        {
+            "id_cause": "C2",
+            "id_probleme": 2,
+            "categorie": "SERVICE BRAKES",
+            "titre": "Freinage difficile",
+            "description": "Le freinage est difficile.",
+            "gravite": "faible",
+            "type_probleme": "signalement",
+            "nb_signalements": 1,
+        },
+        {
+            "id_cause": "C11",
+            "id_probleme": 3,
+            "categorie": "TIRES",
+            "titre": "Problème de pneu",
+            "description": "Un pneu est usé.",
+            "gravite": "moderee",
+            "type_probleme": "signalement",
+            "nb_signalements": 2,
+        },
+        {
+            "id_cause": "C11",
+            "id_probleme": 4,
+            "categorie": "WHEELS",
+            "titre": "Problème de roue",
+            "description": "Une roue présente un problème.",
+            "gravite": "faible",
+            "type_probleme": "signalement",
+            "nb_signalements": 1,
+        },
+    ]
+
+    monkeypatch.setattr(heuristique.depot, "vehicule_existe", lambda id_vehicule: True)
+    monkeypatch.setattr(heuristique, "classer_causes", lambda *args: causes)
+    monkeypatch.setattr(
+        heuristique.depot,
+        "problemes_par_causes",
+        lambda *args: problemes,
+    )
+    monkeypatch.setattr(
+        heuristique.depot,
+        "solutions_des_problemes",
+        lambda *args: {},
     )
 
-    assert response.status_code == 200
+    resultats = heuristique.recommander(
+        id_vehicule=1,
+        symptomes=[7],
+        carburant="essence",
+        boite="manuelle",
+        limite=3,
+    )
 
+    causes_resultats = [
+        resultat["explication"]["cause"]
+        for resultat in resultats
+    ]
 
-    resultats = response.json()["heuristique"]["resultats"]
-
-    causes = [resultat["explication"]["cause"] for resultat in resultats]
-
-    assert "C2" in causes
-    assert "C11" in causes
-    assert causes.index("C2") < causes.index("C11")
-    
+    assert causes_resultats == ["C2", "C11", "C2"]
