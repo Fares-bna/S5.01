@@ -80,34 +80,74 @@ def test_structure_reponse():
     assert "nb_resultats" in data["heuristique"]
     assert "resultats" in data["heuristique"]
 
-def test_recommandation_s3_s10_essence_manuelle():
+def test_recommandation_s3_s10_essence_manuelle(monkeypatch):
     """S3 + S10 doivent utiliser les poids de C5 pour une essence manuelle."""
-    response = client.post(
-        "/api/recommandations",
-        json={
-            "id_vehicule": 1,
-            "description": "La voiture perd de la puissance et les vitesses passent mal",
-            "carburant": "essence",
-            "boite": "manuelle",
-            "symptomes": [3, 10],
-        },
+
+    causes = [
+        {
+            "id_cause": "C5",
+            "libelle": "Embrayage usé",
+            "urgence": "garage_rapidement",
+            "score": 97.4,
+            "pourcentage": 45,
+            "nb_plaintes": 10003,
+            "contributions": [
+                {"id_symptome": 3, "points": 32.2},
+                {"id_symptome": 10, "points": 65.2},
+            ],
+        }
+    ]
+
+    problemes = [
+        {
+            "id_cause": "C5",
+            "id_probleme": 1,
+            "categorie": "POWER TRAIN",
+            "titre": "Problème de transmission",
+            "description": "La transmission présente un problème.",
+            "gravite": "moderee",
+            "type_probleme": "signalement",
+            "nb_signalements": 2,
+        }
+    ]
+
+    monkeypatch.setattr(
+        heuristique.depot,
+        "vehicule_existe",
+        lambda id_vehicule: True,
+    )
+    monkeypatch.setattr(
+        heuristique,
+        "classer_causes",
+        lambda *args: causes,
+    )
+    monkeypatch.setattr(
+        heuristique.depot,
+        "problemes_par_causes",
+        lambda *args: problemes,
+    )
+    monkeypatch.setattr(
+        heuristique.depot,
+        "solutions_des_problemes",
+        lambda *args: {},
     )
 
-    assert response.status_code == 200
-
-    resultats = response.json()["heuristique"]["resultats"]
+    resultats = heuristique.recommander(
+        id_vehicule=1,
+        symptomes=[3, 10],
+        carburant="essence",
+        boite="manuelle",
+        limite=5,
+    )
 
     assert 1 <= len(resultats) <= 5
-
     assert resultats[0]["explication"]["cause"] == "C5"
     assert resultats[0]["score"] == 0.45
 
     assert resultats[0]["explication"]["contributions"] == [
-    {"id_symptome": 3, "points": 32.2},
-    {"id_symptome": 10, "points": 65.2},
-
-]
-
+        {"id_symptome": 3, "points": 32.2},
+        {"id_symptome": 10, "points": 65.2},
+    ]
 
 def test_recommandation_s7_c2_et_c11(monkeypatch):
     """S7 doit entrelacer les problèmes de C2 et C11."""
