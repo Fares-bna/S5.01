@@ -30,6 +30,7 @@ def plainte(id_probleme, vecteur, titre=None):
         "description": f"Complaint number {id_probleme}",
         "gravite": "moderee",
         "type_probleme": "signalement",
+        "composants": ["ENGINE"],
         "vecteur": vecteur,
     }
 
@@ -94,7 +95,11 @@ def test_format_des_resultats(fausse_base, monkeypatch):
     assert premier["score"] == 1.0
     assert premier["titre"] == "Complaint number 20" # pas de titre : début de la plainte
     assert premier["solutions"][0]["libelle"] == "Contrôler"
-    assert premier["explication"] == {"similarite": 1.0, "extrait": "Complaint number 20"}
+    assert premier["explication"] == {
+        "composants_correspondants": ["ENGINE"],
+        "similarite": 1.0,
+        "extrait": "Complaint number 20",
+    }
 
     assert resultats[1]["rang"] == 2
     assert resultats[1]["titre"] == "Fuite"

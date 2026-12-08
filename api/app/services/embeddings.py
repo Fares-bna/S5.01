@@ -113,7 +113,8 @@ def recommander(
             "gravite": ligne["gravite"],
             "type_probleme": ligne["type_probleme"],
             "solutions": solutions.get(ligne["id_probleme"], []),
-            "explication": { # « Pourquoi ? » : la similarité et le début de la plainte
+            "explication": { # « Pourquoi ? » : composants, similarité et début de la plainte
+                "composants_correspondants": ligne["composants"], # même champ que l'heuristique
                 "similarite": similarite,
                 "extrait": _extrait(ligne["description"], 200),
             },

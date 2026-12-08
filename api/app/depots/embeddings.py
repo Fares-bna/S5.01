@@ -10,7 +10,8 @@ from app.depots.recommandation import connexion
 def problemes_avec_vecteur(id_vehicule: int, modele: str) -> list[dict]:
     """Récupère les plaintes du véhicule qui ont déjà un vecteur pour ce modèle.
 
-    Chaque ligne contient les infos affichées (titre, description, gravité...)
+    Chaque ligne contient les infos affichées (titre, description, gravité...),
+    les catégories de composants de la plainte (comme l'heuristique)
     et le vecteur, renvoyé par psycopg sous forme de liste de nombres (REAL[]).
     """
 
@@ -23,7 +24,21 @@ def problemes_avec_vecteur(id_vehicule: int, modele: str) -> list[dict]:
                 p.description,
                 p.gravite,
                 p.type_probleme,
-                e.vecteur
+                e.vecteur,
+
+                -- catégories des composants de la plainte, sans doublon et triées
+                -- COALESCE : liste vide plutôt que NULL si la plainte n'a pas de composant
+                COALESCE(
+                    (
+                        SELECT ARRAY_AGG(DISTINCT c.categorie ORDER BY c.categorie)
+                        FROM probleme_composant pc
+                        JOIN composant c
+                            ON c.id_composant = pc.id_composant
+                        WHERE pc.id_probleme = p.id_probleme
+                          AND c.categorie IS NOT NULL
+                    ),
+                    '{}'
+                ) AS composants
 
             FROM vehicule_probleme vp
 
