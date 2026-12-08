@@ -8,7 +8,7 @@
 2. assemble les libellés des symptômes cochés et la description (« Voyant moteur allumé. La voiture broute ») ;
 3. transforme ce texte en vecteur avec MiniLM (le même modèle que le précalcul, voir `docs/choix-modele.md`) ;
 4. calcule la similarité avec chaque plainte (produit scalaire, les vecteurs étant normalisés) et garde les 5 plus proches ;
-5. renvoie ces plaintes au format du contrat : `score` et `explication.similarite` valent la similarité, `explication.extrait` le début de la plainte.
+5. renvoie ces plaintes au format du contrat : `score` et `explication.similarite` valent la similarité, `explication.extrait` le début de la plainte, `explication.composants_correspondants` les catégories de composants de la plainte (même champ que l'heuristique, pour que le front affiche les deux de la même façon).
 
 Chaque appel enregistre aussi, pour les deux approches, le temps de calcul et le classement dans `execution_recommandation` et `resultat_recommandation` : ce sont les tables lues par les vues du tableau de bord.
 

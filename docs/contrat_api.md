@@ -98,6 +98,7 @@ Réponse (un seul résultat par approche pour la lisibilité) :
           }
         ],
         "explication": {
+          "composants_correspondants": ["SERVICE BRAKES"],
           "similarite": 0.91,
           "extrait": "Loud grinding noise when braking..."
         }
@@ -110,7 +111,7 @@ Réponse (un seul résultat par approche pour la lisibilité) :
 **Explications :**
 
 - `id_requete` permet de retrouver la requête dans la base (`requete_utilisateur`).
-- `explication` répond à « Pourquoi cette recommandation ? » : l'heuristique donne les composants correspondants et le nombre de signalements, les embeddings donnent la similarité. Les deux donnent un `extrait`.
+- `explication` répond à « Pourquoi cette recommandation ? » : l'heuristique donne les composants correspondants et le nombre de signalements, les embeddings donnent la similarité. Les deux donnent les composants (`composants_correspondants`) et un `extrait`.
 - Pour l'approche `embeddings`, `score` est la similarité cosinus (plus elle est proche de 1, plus la plainte ressemble au texte saisi). Si les embeddings n'ont pas encore été calculés (`python -m pipeline.embeddings.calculer_embeddings`), elle renvoie `"nb_resultats": 0` et `"resultats": []`.
 - L'API renvoie au maximum 5 résultats par approche (valeur fixe, non modifiable par le front).
 
