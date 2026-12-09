@@ -379,7 +379,7 @@ onBeforeUnmount(detruireGraphiques)
           class="btn-secondary"
           @click="emit('retour-diagnostic')"
         >
-          ← Revoir le diagnostic
+          Revoir le diagnostic
         </button>
       </div>
 

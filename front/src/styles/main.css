@@ -491,6 +491,25 @@ body {
   color: var(--color-carmin-nhtsa);
 }
 
+/* urgence de la cause : vert = on peut rouler, orange = garage vite, rouge = ne pas rouler */
+.diag-alert-box--peut_rouler {
+  border-color: var(--color-emeraude);
+  background-color: var(--bg-sauge-chassis);
+  color: var(--color-emeraude-pression);
+}
+
+.diag-alert-box--garage_rapidement {
+  border-color: var(--color-ambre-obd);
+  background-color: var(--color-halo-ambre);
+  color: var(--color-ambre-obd);
+}
+
+.diag-alert-box--ne_pas_rouler {
+  border-color: var(--color-carmin-nhtsa);
+  background-color: var(--color-halo-carmin);
+  color: var(--color-carmin-nhtsa);
+}
+
 .badge-rappel-inline {
   color: var(--color-carmin-nhtsa);
   font-size: 12px;
