@@ -1,10 +1,11 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import iconeVehicule from '../assets/icone-vehicule.svg'
 import iconeOutil from '../assets/icone-outil.svg'
 import iconeRappel from '../assets/icone-rappel.svg'
 import iconeGravite from '../assets/icone-gravite.svg'
-import { traduireListeComposants, formaterGravite } from '../outils/traductions'
+import { traduireListeComposants, formaterGravite, formaterUrgence } from '../outils/traductions'
+import { getSymptomes } from '../services/api'
 
 const props = defineProps({
   diagnostic: {
@@ -20,6 +21,29 @@ const props = defineProps({
 const emit = defineEmits(['nouveau-diagnostic', 'aller-performances'])
 
 const afficherExplications = ref(true)
+
+// liste des symptômes pour retrouver leur libellé à partir de leur numéro
+const listeSymptomes = ref([])
+
+onMounted(async () => {
+  try {
+    listeSymptomes.value = await getSymptomes()
+  } catch {
+    listeSymptomes.value = []
+  }
+})
+
+function libelleSymptome(idSymptome) {
+  const symptome = listeSymptomes.value.find((s) => s.id_symptome === idSymptome)
+  return symptome ? symptome.libelle : `Symptôme n°${idSymptome}`
+}
+
+// détail du score de l'approche A : les symptômes cochés qui ont donné des points à la cause
+const contributionsHeuristique = computed(() => pisteHeuristique.value?.explication?.contributions || [])
+
+const totalPointsCause = computed(() =>
+  contributionsHeuristique.value.reduce((total, contribution) => total + contribution.points, 0)
+)
 
 const donneesVehiculeIncompletes = computed(() => {
   const v = props.diagnostic?.vehicule
@@ -43,10 +67,18 @@ function formaterCapitalize(texte, defaut = 'Non renseigné') {
   return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase()
 }
 
+// composants de la plainte traduits en français (vide si l'api n'en renvoie pas)
+// on enlève "UNKNOWN OR OTHER" sinon le titre serait juste "Autre"
+function composantsPiste(piste) {
+  const liste = (piste?.explication?.composants_correspondants || []).filter(c => c !== 'UNKNOWN OR OTHER')
+  return traduireListeComposants(liste)
+}
+
 // les plaintes NHTSA n'ont pas de titre (l'api renvoie le début du texte en anglais)
-// donc on affiche le nom de la cause en français comme sur la maquette
+// approche A : on affiche le nom de la cause, approche B : le composant touché
+// et s'il n'y a ni l'un ni l'autre un titre neutre pour ne pas répéter l'extrait
 function titrePiste(piste) {
-  return piste?.explication?.libelle_cause || piste?.titre || ''
+  return piste?.explication?.libelle_cause || composantsPiste(piste) || `Signalement similaire n°${piste?.rang || 1}`
 }
 
 function determinerMessageVide(blocMoteur, nomMoteur) {
@@ -73,6 +105,8 @@ const cartesMoteurs = computed(() => [
       : 'Score calculé sur les règles actives',
     // on garde quand même l'extrait de la plainte sous le score
     signalement: pisteHeuristique.value?.explication?.libelle_cause ? pisteHeuristique.value.titre : '',
+    // seule l'approche A connaît la cause, donc son urgence
+    urgence: pisteHeuristique.value?.explication?.urgence || '',
     libelleRappel: 'RAPPEL CONSTRUCTEUR OFFICIEL',
     messageVide: determinerMessageVide(props.diagnostic?.heuristique, 'heuristique')
   },
@@ -89,6 +123,7 @@ const cartesMoteurs = computed(() => [
       ? `Correspondance avec les pannes similaires signalées (${scoreEnPourcent(pisteEmbeddings.value.explication?.similarite ?? pisteEmbeddings.value.score)})`
       : '',
     signalement: '',
+    urgence: '',
     libelleRappel: 'RAPPEL CONSTRUCTEUR OFFICIEL EXISTANT',
     messageVide: determinerMessageVide(props.diagnostic?.embeddings, 'embeddings')
   }
@@ -196,6 +231,19 @@ const cartesMoteurs = computed(() => [
           <hr class="diag-divider">
 
           <div
+            v-if="formaterUrgence(moteur.urgence)"
+            class="diag-alert-box"
+            :class="`diag-alert-box--${moteur.urgence}`"
+          >
+            <img
+              :src="iconeGravite"
+              alt=""
+              class="diag-icon-svg"
+            >
+            <span><strong>Urgence :</strong> {{ formaterUrgence(moteur.urgence) }}</span>
+          </div>
+
+          <div
             v-if="moteur.piste.solutions?.length"
             class="diag-control-block"
           >
@@ -290,6 +338,19 @@ const cartesMoteurs = computed(() => [
             A / EXPLICATION HEURISTIQUE (VOTRE DIAGNOSTIC)
           </span>
           <ul
+            v-if="contributionsHeuristique.length"
+            class="diag-why-list font-mono"
+          >
+            <li>Cause retenue : {{ titrePiste(pisteHeuristique) }}</li>
+            <li
+              v-for="contribution in contributionsHeuristique"
+              :key="contribution.id_symptome"
+            >
+              +{{ contribution.points }} pts : « {{ libelleSymptome(contribution.id_symptome) }} »
+            </li>
+            <li>Total pour cette cause : {{ totalPointsCause }} pts</li>
+          </ul>
+          <ul
             v-if="pisteHeuristique?.explication"
             class="diag-why-list font-mono"
           >
@@ -307,7 +368,7 @@ const cartesMoteurs = computed(() => [
             v-if="pisteHeuristique"
             class="diag-why-total font-mono"
           >
-            Score retenu : {{ scoreEnPourcent(pisteHeuristique.score) }}
+            Score retenu : {{ scoreEnPourcent(pisteHeuristique.score) }} (part de ces points parmi tous les points donnés aux causes possibles)
           </p>
         </div>
 
@@ -321,7 +382,11 @@ const cartesMoteurs = computed(() => [
             class="diag-neighbor-item font-mono"
           >
             <strong>
-              Cause possible n°{{ item.rang || index + 1 }} ({{ titrePiste(item) }}) · Similarité {{ scoreEnPourcent(item.explication?.similarite ?? item.score) }}
+              Signalement n°{{ item.rang || index + 1 }}
+              <template v-if="composantsPiste(item)">
+                ({{ composantsPiste(item) }})
+              </template>
+              · Similarité {{ scoreEnPourcent(item.explication?.similarite ?? item.score) }}
             </strong>
             <p v-if="item.explication?.extrait">
               "{{ item.explication.extrait }}"
@@ -340,7 +405,7 @@ const cartesMoteurs = computed(() => [
     >
       <strong>Conclusion commune</strong>
       <p v-if="pisteHeuristique.id_probleme === pisteEmbeddings.id_probleme">
-        Convergence : Les deux approches identifient la même cause prioritaire (<strong>{{ titrePiste(pisteHeuristique) }}</strong> — {{ pisteHeuristique.solutions?.[0]?.libelle }}).
+        Convergence : les deux approches ont retenu la même plainte NHTSA en premier.
       </p>
       <p v-else>
         Pistes complémentaires : L'approche heuristique priorise <strong>{{ titrePiste(pisteHeuristique) }}</strong> ({{ scoreEnPourcent(pisteHeuristique.score) }}) tandis que l'approche vectorielle met en avant <strong>{{ titrePiste(pisteEmbeddings) }}</strong> ({{ scoreEnPourcent(pisteEmbeddings.score) }}).

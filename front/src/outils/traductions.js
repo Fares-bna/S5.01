@@ -18,7 +18,19 @@ const COMPOSANTS_NHTSA = {
   'TIRES': 'Pneumatiques',
   'WHEELS': 'Roues',
   'STRUCTURE': 'Carrosserie / Châssis',
-  'VISIBILITY': 'Visibilité / Pare-brise'
+  'VISIBILITY': 'Visibilité / Pare-brise',
+  'VISIBILITY/WIPER': 'Visibilité / Essuie-glaces',
+  'FUEL/PROPULSION SYSTEM': 'Carburant / Propulsion',
+  'VEHICLE SPEED CONTROL': 'Régulateur de vitesse',
+  'FORWARD COLLISION AVOIDANCE': 'Freinage d’urgence automatique',
+  'BACK OVER PREVENTION': 'Aide au recul / Caméra de recul',
+  'LANE DEPARTURE': 'Aide au maintien de voie',
+  'ELECTRONIC STABILITY CONTROL (ESC)': 'Contrôle de stabilité (ESP)',
+  'LATCHES/LOCKS/LINKAGES': 'Serrures et fermetures',
+  'SEATS': 'Sièges',
+  'SEAT BELTS': 'Ceintures de sécurité',
+  'EQUIPMENT': 'Équipements',
+  'UNKNOWN OR OTHER': 'Autre'
 }
 
 const ACCENTS_GRAVITE = {
@@ -35,6 +47,17 @@ export function traduireComposant(nomAnglais) {
 export function traduireListeComposants(liste = []) {
   if (!Array.isArray(liste)) return ''
   return liste.map(traduireComposant).join(', ')
+}
+
+// urgence de la cause (colonne urgence de cause.csv), dit à l'utilisateur s'il peut rouler
+const URGENCES = {
+  peut_rouler: 'Vous pouvez continuer à rouler, mais faites vérifier la panne',
+  garage_rapidement: 'Passez au garage rapidement',
+  ne_pas_rouler: 'Ne roulez pas : faites dépanner le véhicule'
+}
+
+export function formaterUrgence(urgence) {
+  return URGENCES[urgence] || ''
 }
 
 export function formaterGravite(gravite) {
