@@ -10,10 +10,10 @@ Le projet est publié sous licence MIT (voir `README.md`). Toutes les licences c
 
 | Source | Utilisation | Licence | Ce qu'on fait |
 |---|---|---|---|
-| NHTSA, fichier des plaintes (Complaints Flat File) | Plaintes de conducteurs américains, base de nos recommandations | Domaine public américain (étiquette `us-pd` du catalogue data.gov) | On cite la source et on indique la date de téléchargement |
-| Échantillon NHTSA de deux années (`data/echantillon`) | Morceau du même fichier, utilisé pour les tests et la CI | Domaine public américain, comme le fichier d origine | On cite la NHTSA |
+| NHTSA, fichier des plaintes 2025-2026 (`COMPLAINTS_RECEIVED_2025-2026`) | Plaintes de conducteurs américains, base de nos recommandations | Domaine public américain (étiquette `us-pd` du catalogue data.gov) | On cite la source. Fichier téléchargé le 4 novembre 2026 (voir `docs/fiche-sources.md`) |
+| Échantillon NHTSA (`data/echantillon`) | Morceau du même fichier, utilisé pour les tests et la CI | Domaine public américain, comme le fichier d origine | On cite la NHTSA |
 
-Le catalogue data.gov classe les jeux de plaintes de la NHTSA en domaine public. La page du fichier plat lui-même n'affiche pas la licence, on s'appuie donc sur les jeux voisins du même catalogue. Lien du catalogue https://catalog.data.gov/dataset/nhtsas-office-of-defects-investigation-odi-complaints-complaints-flat-file
+Le catalogue data.gov classe les jeux de plaintes de la NHTSA en domaine public. Notre fichier vient du site de la NHTSA, la licence est reprise des jeux de plaintes du catalogue data.gov, qui décrivent les mêmes données. Lien du catalogue https://catalog.data.gov/dataset/nhtsas-office-of-defects-investigation-odi-complaints-complaints-flat-file
 
 ### Sources prévues ou à confirmer
 
