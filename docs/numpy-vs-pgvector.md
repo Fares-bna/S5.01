@@ -74,7 +74,7 @@ Le premier appel après le démarrage de l'API prend entre 6 et 10 secondes (6,3
 ## 7. Limites
 
 - Les résultats viennent d'une seule machine.
-- Quatre véhicules ont été mesurés en détail pour la recherche. Sur 100 véhicules tirés au hasard, les cinq résultats sont identiques avec numpy et avec pgvector.
+- Les temps de la recherche sont mesurés en détail sur quatre véhicules seulement. L'égalité des cinq résultats est vérifiée sur 100 véhicules tirés au hasard, avec numpy et avec pgvector.
 - Le gain de pgvector sur le temps de bout en bout est estimé, il n'a pas été mesuré avec une API qui utilise pgvector.
 - La taille de la table avec la colonne pgvector en plus n'a pas été mesurée.
 
