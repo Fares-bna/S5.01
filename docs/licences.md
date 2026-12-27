@@ -23,7 +23,7 @@ Le détail est dans `docs/fiche-sources.md`.
 |---|---|---|
 | ADEME (data.gouv.fr) | Licence Ouverte selon la fiche des sources | Citer l'ADEME et la date de mise à jour si on l'utilise |
 | fueleconomy.gov (EPA) | La page n'affiche pas de licence | On ne l'utilise pas tant que la licence n'est pas confirmée |
-| RappelConso | Licence Etalab 2.0 selon Fares, pas encore vérifiée | À vérifier pendant la tâche du 11 au 19 décembre |
+| RappelConso | Licence Ouverte 2.0 (Etalab) | Vérifiée sur data.gouv.fr le 27 décembre 2026 |
 
 ## 3. Modèle d'embeddings
 
@@ -69,7 +69,7 @@ psycopg est sous LGPL-3.0, une licence plus stricte que les autres. On l'utilise
 - Garder la licence MIT et son texte dans le dépôt.
 - Citer la NHTSA comme source des plaintes dans le README et dans les rapports.
 - Citer le modèle MiniLM et sa licence Apache 2.0 dans les rapports.
-- Ne pas utiliser fueleconomy.gov ni RappelConso avant d'avoir confirmé leur licence.
+- Ne pas utiliser fueleconomy.gov avant d'avoir confirmé sa licence.
 - Relancer la commande ci-dessous quand on change les dépendances, puis mettre ce fichier à jour.
 
 ```
