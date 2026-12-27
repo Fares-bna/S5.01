@@ -243,22 +243,26 @@ def recommander(
         ids_causes,
         limite,
     )
+    
+    # Regroupe les problèmes par cause pour éviter de reparcourir
+    # toute la liste à chaque position.
+    problemes_par_cause = {}
+
+    for ligne in lignes:
+        problemes_par_cause.setdefault(ligne["id_cause"], []).append(ligne)
+
     # Entrelace les problèmes des différentes causes.
     lignes_entrelacees = []
 
-    for position in range(limite): # parcours les 5 premières positions de chaque cause
+    for position in range(limite): # parcours les positions de chaque cause jusqu'à la limite
         for id_cause in ids_causes:
-            problemes = [ # probleme appartenant à la cause
-                ligne for ligne in lignes
-                if ligne["id_cause"] == id_cause
-            ]
+            problemes = problemes_par_cause.get(id_cause, [])
 
-            if position < len(problemes): # verif position existe
+            if position < len(problemes): # vérifie position existe
                 lignes_entrelacees.append(problemes[position])
 
-            if len(lignes_entrelacees) == limite: # lorsque j'ai les 5 résultats c'est bon
+            if len(lignes_entrelacees) == limite: # arrête à la limite
                 break
-
         if len(lignes_entrelacees) == limite:
             break
 
