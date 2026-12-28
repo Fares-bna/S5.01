@@ -70,10 +70,10 @@ En cas de doute : `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$P
 ## 5. Lancer les tests
 
 ```bash
-python -m pytest -v
+python -m pytest pipeline -v
 ```
 
-Résultat attendu : `19 passed` aujourd'hui. Les tests de chargement utilisent un schéma temporaire dans la base ; si la base n'est pas joignable, ces tests sont ignorés (« skipped ») au lieu d'échouer.
+Résultat attendu : `22 passed` aujourd'hui. Les tests de chargement utilisent un schéma temporaire dans la base ; si la base n'est pas joignable, ces tests sont ignorés (« skipped ») au lieu d'échouer. La CI lance ces mêmes tests à chaque PR.
 
 ## 6. Charger les données
 
